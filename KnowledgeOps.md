@@ -359,3 +359,101 @@ AI 非常容易：
 **"Executable Documentation"**
 
 這其實會讓 AI 寫 code 的能力 **提升 3–5 倍**。
+
+---
+
+# 十二、Executable Documentation（可執行文件）
+
+Executable docs 的核心不是「寫得更漂亮」，而是：
+
+> 文件本身就是可被機器驗證、可被 Agent 直接執行、可持續回歸測試的知識單位。
+
+## 12.1 核心概念
+
+傳統文件：
+- 描述「應該怎麼做」
+- 但不保證真的做得到
+
+Executable docs：
+- 每個關鍵步驟都可執行（command / script / API call）
+- 每個預期結果可驗證（assertion / snapshot / contract）
+- 文件更新時可自動跑 CI 驗證「文件仍然有效」
+
+## 12.2 最小結構（建議）
+
+```md
+# Restart Telecommand Service
+
+## Preconditions
+- kubectl context = prod-cluster
+- namespace exists
+
+## Steps (Executable)
+1. `kubectl -n $NS rollout restart deploy/telecommand`
+2. `kubectl -n $NS rollout status deploy/telecommand --timeout=120s`
+
+## Assertions
+- Pod Ready == true
+- Error rate < 1%
+
+## Rollback
+- `kubectl -n $NS rollout undo deploy/telecommand`
+```
+
+## 12.3 為什麼對 AI 特別有效
+
+LLM/Agent 最怕的是「語意正確、實際失效」的文件。  
+Executable docs 直接把語意與執行綁在一起，讓 AI 可以：
+
+1. 先讀規則
+2. 再執行步驟
+3. 最後驗證結果
+
+也就是把「理解 → 行動 → 驗證」形成閉環。
+
+## 12.4 與 Skill / Spec / Runbook 的關係
+
+- Skill：偏任務操作（怎麼做）
+- Spec：偏設計約束（為什麼這樣做）
+- Runbook：偏故障處理（出事怎麼救）
+- **Executable docs**：把以上三者關鍵段落都變成可驗證、可執行
+
+可以把它視為一個「能力增強層」。
+
+## 12.5 導入方式（低風險版本）
+
+先從高價值、低風險文檔開始：
+
+1. 部署流程（deploy）
+2. 健康檢查（health-check）
+3. 常見故障排除（incident runbook）
+
+每份文件至少補三件事：
+- command
+- expected output
+- failure handling
+
+## 12.6 CI 檢查建議
+
+在 CI 加一條流水線：
+
+- 抽取 docs 裡的 executable block
+- 在測試環境跑一次
+- 失敗就阻擋 merge
+
+這可以有效避免「文件過時但沒人知道」。
+
+## 12.7 成熟度分級（可對管理層說明）
+
+- L1：可讀文件（Readable docs）
+- L2：結構化文件（Structured docs）
+- L3：可執行文件（Executable docs）
+- L4：可觀測文件（Executable + metrics + SLO）
+
+目標不是一步到 L4，而是先把最痛的流程升級到 L3。
+
+## 12.8 一句話總結
+
+> Executable Documentation = 把「知識」變成「可運行資產」。
+
+對工程團隊而言，這不只是文檔優化，而是把維運成功率、交接效率、AI 協作能力一起提升。
